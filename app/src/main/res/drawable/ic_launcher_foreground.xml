@@ -1,0 +1,54 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Outer security shield (Royal Blue fill, Electric Cyan outline) -->
+    <path
+        android:fillColor="#2563EB"
+        android:pathData="M54,25 Q64.5,27.5 75,32 C76,47 73,69 54,83 C35,69 32,47 33,32 Q43.5,27.5 54,25 Z"
+        android:strokeWidth="1.8"
+        android:strokeColor="#00D2FF"
+        android:strokeLineJoin="round" />
+
+    <!-- Inner shield chamber (Deep Navy for high contrast) -->
+    <path
+        android:fillColor="#0F1B33"
+        android:pathData="M54,28.8 Q62.8,31 71.4,34.8 C72.2,48 69.5,65.8 54,78.6 C38.5,65.8 35.8,48 36.6,34.8 Q45.2,31 54,28.8 Z" />
+
+    <!-- Vault gear ring (Warm Gold) -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,37.5 A14.5,14.5 0 1,0 54,66.5 A14.5,14.5 0 1,0 54,37.5 Z"
+        android:strokeWidth="2.0"
+        android:strokeColor="#F59E0B" />
+
+    <!-- Vault gear teeth (Warm Gold, 8 symmetric lugs) -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,35.0 L54,37.8 M54,66.2 L54,69.0 M37.0,52 L39.8,52 M68.2,52 L71.0,52 M42.0,40.0 L44.0,42.0 M64.0,62.0 L66.0,64.0 M66.0,40.0 L64.0,42.0 M44.0,62.0 L42.0,64.0"
+        android:strokeWidth="2.5"
+        android:strokeColor="#F59E0B"
+        android:strokeLineCap="round" />
+
+    <!-- Subtle fingerprint arcs inside the vault ring -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M45.5,44.8 A11.2,11.2 0 0,0 46.2,59.8 M62.5,44.8 A11.2,11.2 0 0,1 61.8,59.8 M48.8,61.9 A11.2,11.2 0 0,0 59.2,61.9"
+        android:strokeAlpha="0.55"
+        android:strokeColor="#00D2FF"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.2" />
+
+    <!-- Central location pin silhouette (Electric Cyan) -->
+    <path
+        android:fillColor="#00D2FF"
+        android:pathData="M54,40.7 C49.4,40.7 45.8,44.2 45.8,48.6 C45.8,53.6 54,62.5 54,62.5 C54,62.5 62.2,53.6 62.2,48.6 C62.2,44.2 58.6,40.7 54,40.7 Z" />
+
+    <!-- Person silhouette inside location pin (Deep Navy cutout) -->
+    <path
+        android:fillColor="#0B1221"
+        android:pathData="M54,44.4 A2.2,2.2 0 1,0 54,48.8 A2.2,2.2 0 1,0 54,44.4 Z M49.8,53.2 C49.8,50.9 51.6,49.7 54,49.7 C56.4,49.7 58.2,50.9 58.2,53.2 Z" />
+
+</vector>

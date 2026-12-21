@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">BioVault</string>
+    <string name="unlock_biovault">Unlock BioVault</string>
+    <string name="search_placeholder">Search name, house, landmark, tag, phone…</string>
+    <string name="empty_vault_message">No people saved yet. Tap + to add someone.</string>
+    <string name="empty_search_message">No matching records found.</string>
+    <string name="discard_changes_title">Discard unsaved changes?</string>
+    <string name="discard_changes_message">You have unsaved edits that will be lost if you go back.</string>
+    <string name="discard">Discard</string>
+    <string name="keep_editing">Keep editing</string>
+    <string name="delete_person_title">Delete profile?</string>
+    <string name="delete_person_message">This will permanently remove this person and their local photo from BioVault.</string>
+    <string name="delete">Delete</string>
+    <string name="cancel">Cancel</string>
+    <string name="settings">Settings</string>
+    <string name="save">Save</string>
+</resources>
