@@ -17,7 +17,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-class BioVaultApp : Application(), DefaultLifecycleObserver {
+class BioVaultApp : Application() {
 
     val database: BioVaultDatabase by lazy { BioVaultDatabase.getInstance(this) }
     val preferences: AppPreferences by lazy { AppPreferences(this) }
@@ -32,26 +32,28 @@ class BioVaultApp : Application(), DefaultLifecycleObserver {
     @Volatile
     private var wasInBackground: Boolean = false
 
+    private val appLifecycleObserver = object : DefaultLifecycleObserver {
+        override fun onStop(owner: LifecycleOwner) {
+            wasInBackground = true
+        }
+
+        override fun onStart(owner: LifecycleOwner) {
+            if (wasInBackground) {
+                wasInBackground = false
+                if (suppressNextLock) {
+                    suppressNextLock = false
+                } else if (preferences.isAppLockEnabled.value) {
+                    _isLocked.value = true
+                }
+            }
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         installCrashLogger()
         _isLocked.value = preferences.isAppLockEnabled.value
-        ProcessLifecycleOwner.get().lifecycle.addObserver(this)
-    }
-
-    override fun onStop(owner: LifecycleOwner) {
-        wasInBackground = true
-    }
-
-    override fun onStart(owner: LifecycleOwner) {
-        if (wasInBackground) {
-            wasInBackground = false
-            if (suppressNextLock) {
-                suppressNextLock = false
-            } else if (preferences.isAppLockEnabled.value) {
-                _isLocked.value = true
-            }
-        }
+        ProcessLifecycleOwner.get().lifecycle.addObserver(appLifecycleObserver)
     }
 
     fun unlock() {
