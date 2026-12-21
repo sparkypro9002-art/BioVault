@@ -1,5 +1,6 @@
 package com.personal.biovault.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -11,6 +12,12 @@ data class PersonEntity(
     val nickname: String = "",
     val avatarPath: String? = null,
     val relationshipTag: String = "Other",
+    @ColumnInfo(defaultValue = "")
+    val relationChain: String = "",
+    @ColumnInfo(defaultValue = "")
+    val siblingsAndFamily: String = "",
+    @ColumnInfo(defaultValue = "")
+    val connectionContext: String = "",
     val houseName: String = "",
     val fullAddress: String = "",
     val landmarks: String = "",

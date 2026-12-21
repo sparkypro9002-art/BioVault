@@ -9,6 +9,7 @@ import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -26,6 +27,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
@@ -36,6 +38,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -59,6 +62,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -69,13 +73,14 @@ import com.personal.biovault.R
 import com.personal.biovault.ui.components.AvatarView
 import com.personal.biovault.ui.viewmodel.BioVaultViewModel
 import com.personal.biovault.util.InputParsers
+import com.personal.biovault.util.IntentLauncher
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
-private val presetTags = listOf("Friend", "Relative", "Neighbor", "Classmate", "Colleague", "Other")
+private val presetTags = listOf("Relative", "Friend", "Classmate", "Neighbor", "Colleague", "Other")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -84,6 +89,7 @@ fun PersonFormScreen(
     viewModel: BioVaultViewModel,
     onNavigateBack: () -> Unit
 ) {
+    val context = LocalContext.current
     val formState by viewModel.formState.collectAsStateWithLifecycle()
     val isSaving by viewModel.isSaving.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -92,6 +98,11 @@ fun PersonFormScreen(
     var showDiscardDialog by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
     var customTagSelected by remember { mutableStateOf(false) }
+
+    val canSave = !isSaving &&
+        !formState.isProcessingAvatar &&
+        formState.isLoaded &&
+        !formState.hasValidationErrors
 
     LaunchedEffect(personId) {
         viewModel.initForm(personId)
@@ -146,7 +157,7 @@ fun PersonFormScreen(
                 },
                 actions = {
                     TextButton(
-                        enabled = !isSaving && !formState.isProcessingAvatar && formState.isLoaded,
+                        enabled = canSave,
                         onClick = {
                             viewModel.savePerson(
                                 onSaved = onNavigateBack,
@@ -184,6 +195,13 @@ fun PersonFormScreen(
                     }
                 }
             }
+
+            val normalizedTag = formState.relationshipTag.trim()
+            val isRelative = !customTagSelected && normalizedTag.equals("Relative", ignoreCase = true)
+            val isFriendOrClassmate = !customTagSelected && (
+                normalizedTag.equals("Friend", ignoreCase = true) ||
+                    normalizedTag.equals("Classmate", ignoreCase = true)
+                )
 
             Column(
                 modifier = Modifier
@@ -253,17 +271,22 @@ fun PersonFormScreen(
                     }
                 }
 
-                FormSectionHeader("Identity")
+                FormSectionHeader("Identity & Relationship")
 
                 OutlinedTextField(
                     value = formState.fullName,
                     onValueChange = { value ->
-                        viewModel.updateForm { it.copy(fullName = value, fullNameError = null) }
+                        viewModel.updateForm {
+                            it.copy(
+                                fullName = value,
+                                fullNameError = if (value.isBlank()) "Full name is required" else null
+                            )
+                        }
                     },
                     label = { Text("Full Name *") },
                     isError = formState.fullNameError != null,
-                    supportingText = formState.fullNameError?.let { errorText ->
-                        { Text(errorText) }
+                    supportingText = {
+                        Text(formState.fullNameError ?: "Required")
                     },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
@@ -323,6 +346,87 @@ fun PersonFormScreen(
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                         modifier = Modifier.fillMaxWidth()
                     )
+                }
+
+                when {
+                    isRelative -> {
+                        OutlinedTextField(
+                            value = formState.relationChain,
+                            onValueChange = { value ->
+                                viewModel.updateForm { it.copy(relationChain = value) }
+                            },
+                            label = { Text("Relation Chain") },
+                            placeholder = { Text("e.g., Father's younger brother's son") },
+                            minLines = 1,
+                            maxLines = 3,
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = formState.siblingsAndFamily,
+                            onValueChange = { value ->
+                                viewModel.updateForm { it.copy(siblingsAndFamily = value) }
+                            },
+                            label = { Text("Brothers / Sisters / Family") },
+                            placeholder = { Text("e.g., Brother: Arun, Sister: Meera") },
+                            minLines = 2,
+                            maxLines = 4,
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    isFriendOrClassmate -> {
+                        OutlinedTextField(
+                            value = formState.connectionContext,
+                            onValueChange = { value ->
+                                viewModel.updateForm { it.copy(connectionContext = value) }
+                            },
+                            label = { Text("Where / With Whom Studied or Met") },
+                            placeholder = { Text("e.g., Studied with me in Plus One, Evening tuition, Met via Rahul") },
+                            minLines = 1,
+                            maxLines = 3,
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = formState.siblingsAndFamily,
+                            onValueChange = { value ->
+                                viewModel.updateForm { it.copy(siblingsAndFamily = value) }
+                            },
+                            label = { Text("Brothers / Sisters / Family (Optional)") },
+                            placeholder = { Text("e.g., Brother: Arun, Sister: Meera") },
+                            minLines = 2,
+                            maxLines = 4,
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    else -> {
+                        OutlinedTextField(
+                            value = formState.connectionContext,
+                            onValueChange = { value ->
+                                viewModel.updateForm { it.copy(connectionContext = value) }
+                            },
+                            label = { Text("Connection Note") },
+                            placeholder = { Text("e.g., Lives two houses down, Dad's colleague") },
+                            minLines = 1,
+                            maxLines = 3,
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = formState.siblingsAndFamily,
+                            onValueChange = { value ->
+                                viewModel.updateForm { it.copy(siblingsAndFamily = value) }
+                            },
+                            label = { Text("Brothers / Sisters / Family (Optional)") },
+                            placeholder = { Text("e.g., Brother: Arun, Sister: Meera") },
+                            minLines = 2,
+                            maxLines = 4,
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
 
                 FormSectionHeader("House & Location")
@@ -391,44 +495,129 @@ fun PersonFormScreen(
                         viewModel.updateForm { it.copy(phoneNumber = value) }
                     },
                     label = { Text("Phone Number") },
+                    isError = formState.phoneError != null,
+                    supportingText = formState.phoneError?.let { errorText ->
+                        { Text(errorText) }
+                    },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                OutlinedTextField(
-                    value = formState.whatsappNumber,
-                    onValueChange = { value ->
-                        viewModel.updateForm { it.copy(whatsappNumber = value) }
-                    },
-                    label = { Text("WhatsApp Number") },
-                    supportingText = { Text("Uses Phone Number automatically if left blank") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    OutlinedTextField(
+                        value = formState.whatsappNumber,
+                        onValueChange = { value ->
+                            viewModel.updateForm { it.copy(whatsappNumber = value) }
+                        },
+                        label = { Text("WhatsApp Number") },
+                        isError = formState.whatsappError != null,
+                        supportingText = {
+                            Text(
+                                formState.whatsappError
+                                    ?: "Uses Phone Number automatically if left blank"
+                            )
+                        },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    VerifyFieldButton(
+                        enabled = formState.whatsappNumber.isNotBlank() &&
+                            formState.whatsappError == null &&
+                            !isSaving,
+                        onClick = {
+                            IntentLauncher.openWhatsApp(
+                                context = context,
+                                whatsappNumber = formState.whatsappNumber,
+                                fallbackPhoneNumber = formState.phoneNumber,
+                                onBeforeLaunch = viewModel::suppressNextBackgroundLock,
+                                onError = { err ->
+                                    viewModel.clearSuppressedLock()
+                                    scope.launch { snackbarHostState.showSnackbar(err) }
+                                }
+                            )
+                        }
+                    )
+                }
 
-                OutlinedTextField(
-                    value = formState.instagramHandle,
-                    onValueChange = { value ->
-                        viewModel.updateForm { it.copy(instagramHandle = value) }
-                    },
-                    label = { Text("Instagram Handle or URL") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    OutlinedTextField(
+                        value = formState.instagramHandle,
+                        onValueChange = { value ->
+                            viewModel.updateForm { it.copy(instagramHandle = value) }
+                        },
+                        label = { Text("Instagram Handle or URL") },
+                        isError = formState.instagramError != null,
+                        supportingText = formState.instagramError?.let { errorText ->
+                            { Text(errorText) }
+                        },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    VerifyFieldButton(
+                        enabled = formState.instagramHandle.isNotBlank() &&
+                            formState.instagramError == null &&
+                            !isSaving,
+                        onClick = {
+                            IntentLauncher.openInstagram(
+                                context = context,
+                                instagramInput = formState.instagramHandle,
+                                onBeforeLaunch = viewModel::suppressNextBackgroundLock,
+                                onError = { err ->
+                                    viewModel.clearSuppressedLock()
+                                    scope.launch { snackbarHostState.showSnackbar(err) }
+                                }
+                            )
+                        }
+                    )
+                }
 
-                OutlinedTextField(
-                    value = formState.facebookLink,
-                    onValueChange = { value ->
-                        viewModel.updateForm { it.copy(facebookLink = value) }
-                    },
-                    label = { Text("Facebook Username or URL") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    OutlinedTextField(
+                        value = formState.facebookLink,
+                        onValueChange = { value ->
+                            viewModel.updateForm { it.copy(facebookLink = value) }
+                        },
+                        label = { Text("Facebook Username or URL") },
+                        isError = formState.facebookError != null,
+                        supportingText = formState.facebookError?.let { errorText ->
+                            { Text(errorText) }
+                        },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    VerifyFieldButton(
+                        enabled = formState.facebookLink.isNotBlank() &&
+                            formState.facebookError == null &&
+                            !isSaving,
+                        onClick = {
+                            IntentLauncher.openFacebook(
+                                context = context,
+                                facebookInput = formState.facebookLink,
+                                onBeforeLaunch = viewModel::suppressNextBackgroundLock,
+                                onError = { err ->
+                                    viewModel.clearSuppressedLock()
+                                    scope.launch { snackbarHostState.showSnackbar(err) }
+                                }
+                            )
+                        }
+                    )
+                }
 
-                FormSectionHeader("Family & Background")
+                FormSectionHeader("Work & Education")
 
                 OutlinedTextField(
                     value = formState.jobOrSchool,
@@ -438,18 +627,6 @@ fun PersonFormScreen(
                     label = { Text("Job / School / College") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                OutlinedTextField(
-                    value = formState.familyDetails,
-                    onValueChange = { value ->
-                        viewModel.updateForm { it.copy(familyDetails = value) }
-                    },
-                    label = { Text("Family Details") },
-                    minLines = 2,
-                    maxLines = 5,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -499,7 +676,7 @@ fun PersonFormScreen(
                 Spacer(modifier = Modifier.height(6.dp))
 
                 Button(
-                    enabled = !isSaving && !formState.isProcessingAvatar,
+                    enabled = canSave,
                     onClick = {
                         viewModel.savePerson(
                             onSaved = onNavigateBack,
@@ -598,6 +775,29 @@ fun PersonFormScreen(
         ) {
             DatePicker(state = datePickerState)
         }
+    }
+}
+
+@Composable
+private fun VerifyFieldButton(
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    FilledTonalButton(
+        enabled = enabled,
+        onClick = onClick,
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+        modifier = Modifier
+            .padding(top = 8.dp)
+            .height(48.dp)
+    ) {
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+            contentDescription = null,
+            modifier = Modifier.size(16.dp)
+        )
+        Spacer(modifier = Modifier.width(4.dp))
+        Text("Verify")
     }
 }
 

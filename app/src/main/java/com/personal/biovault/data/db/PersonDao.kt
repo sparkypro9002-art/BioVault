@@ -19,6 +19,9 @@ interface PersonDao {
            OR houseName LIKE :escapedQuery ESCAPE '\'
            OR landmarks LIKE :escapedQuery ESCAPE '\'
            OR relationshipTag LIKE :escapedQuery ESCAPE '\'
+           OR relationChain LIKE :escapedQuery ESCAPE '\'
+           OR siblingsAndFamily LIKE :escapedQuery ESCAPE '\'
+           OR connectionContext LIKE :escapedQuery ESCAPE '\'
            OR phoneNumber LIKE :escapedQuery ESCAPE '\'
         ORDER BY fullName COLLATE NOCASE ASC
         """

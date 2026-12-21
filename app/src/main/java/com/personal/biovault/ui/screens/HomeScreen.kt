@@ -170,6 +170,16 @@ private fun PersonListCard(
     person: PersonEntity,
     onClick: () -> Unit
 ) {
+    val contextSubtitle = when {
+        person.relationshipTag.equals("Relative", ignoreCase = true) && person.relationChain.isNotBlank() ->
+            person.relationChain
+        person.connectionContext.isNotBlank() ->
+            person.connectionContext
+        person.relationChain.isNotBlank() ->
+            person.relationChain
+        else -> ""
+    }
+
     ElevatedCard(
         modifier = Modifier
             .fillMaxWidth()
@@ -233,6 +243,16 @@ private fun PersonListCard(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
+                }
+
+                if (contextSubtitle.isNotBlank()) {
+                    Text(
+                        text = contextSubtitle,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(2.dp))

@@ -17,12 +17,28 @@ sealed class ParsedMapLocation {
 }
 
 /**
- * Pure-Kotlin input parsers and sanitizers for search queries, map links, and social handles.
+ * Pure-Kotlin input parsers, format validators, and sanitizers for search queries, maps, and socials.
  */
 object InputParsers {
     private val urlRegex = Regex("""https?://\S+""", RegexOption.IGNORE_CASE)
     private val decimalCoordRegex = Regex("""(?<![\d.])(-?\d{1,3}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)(?![\d.])""")
     private val integerCoordRegex = Regex("""^(-?\d{1,3})\s*,\s*(-?\d{1,3})$""")
+
+    private val phoneStripRegex = Regex("""[\s\-()]""")
+    private val localMobileRegex = Regex("""^[6-9][0-9]{9}$""")
+    private val intlPhoneRegex = Regex("""^\+[0-9]{7,15}$""")
+
+    private val instagramHandleRegex = Regex("""^[a-zA-Z0-9._]{1,30}$""")
+    private val instagramUrlRegex = Regex(
+        """^(?:https?://)?(?:www\.)?instagram\.com/([^/?#]+)(?:/.*|\?.*|#.*)?$""",
+        RegexOption.IGNORE_CASE
+    )
+
+    private val facebookHandleRegex = Regex("""^[a-zA-Z0-9.]{5,50}$""")
+    private val facebookUrlRegex = Regex(
+        """^(?:https?://)?(?:www\.|m\.|mbasic\.)?(?:facebook\.com|fb\.com)/(\S+)$""",
+        RegexOption.IGNORE_CASE
+    )
 
     /**
      * Escapes SQL LIKE wildcards (`\`, `%`, `_`) and wraps non-blank queries in `%...%`.
@@ -35,6 +51,68 @@ object InputParsers {
             .replace("%", "\\%")
             .replace("_", "\\_")
         return "%$escaped%"
+    }
+
+    /**
+     * Offline phone number validator. Empty/blank values are valid (optional field).
+     */
+    fun isValidPhoneNumber(input: String): Boolean {
+        val cleaned = input.trim().replace(phoneStripRegex, "")
+        if (cleaned.isEmpty()) return true
+        return localMobileRegex.matches(cleaned) || intlPhoneRegex.matches(cleaned)
+    }
+
+    /**
+     * Offline Instagram validator. Empty/blank values are valid (optional field).
+     */
+    fun isValidInstagram(input: String): Boolean {
+        val trimmed = input.trim()
+        if (trimmed.isEmpty()) return true
+
+        val urlMatch = instagramUrlRegex.matchEntire(trimmed)
+        if (urlMatch != null) {
+            return isValidInstagramHandleSegment(urlMatch.groupValues[1])
+        }
+
+        if (trimmed.contains("instagram.com", ignoreCase = true) ||
+            trimmed.startsWith("http://", ignoreCase = true) ||
+            trimmed.startsWith("https://", ignoreCase = true)
+        ) {
+            return false
+        }
+
+        val handle = if (trimmed.startsWith("@")) trimmed.substring(1) else trimmed
+        return isValidInstagramHandleSegment(handle)
+    }
+
+    private fun isValidInstagramHandleSegment(handle: String): Boolean {
+        if (!instagramHandleRegex.matches(handle)) return false
+        if (handle.startsWith(".") || handle.endsWith(".") || handle.contains("..")) return false
+        return true
+    }
+
+    /**
+     * Offline Facebook validator. Empty/blank values are valid (optional field).
+     */
+    fun isValidFacebook(input: String): Boolean {
+        val trimmed = input.trim()
+        if (trimmed.isEmpty()) return true
+        if (trimmed.any { it.isWhitespace() }) return false
+
+        val urlMatch = facebookUrlRegex.matchEntire(trimmed)
+        if (urlMatch != null) {
+            return urlMatch.groupValues[1].isNotBlank()
+        }
+
+        if (trimmed.contains("facebook.com", ignoreCase = true) ||
+            trimmed.contains("fb.com", ignoreCase = true) ||
+            trimmed.startsWith("http://", ignoreCase = true) ||
+            trimmed.startsWith("https://", ignoreCase = true)
+        ) {
+            return false
+        }
+
+        return facebookHandleRegex.matches(trimmed)
     }
 
     /**

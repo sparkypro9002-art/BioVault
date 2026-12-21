@@ -19,8 +19,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.Cake
 import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.ConnectWithoutContact
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
@@ -267,6 +269,11 @@ private fun ProfileDetailContent(
     val hasInstagram = person.instagramHandle.isNotBlank()
     val hasFacebook = person.facebookLink.isNotBlank()
 
+    val familySummary = person.siblingsAndFamily.ifBlank { person.familyDetails }
+    val hasRelationshipDetails = person.relationChain.isNotBlank() ||
+        person.connectionContext.isNotBlank() ||
+        familySummary.isNotBlank()
+
     val addressParts = listOf(person.houseName, person.fullAddress, person.landmarks)
         .filter { it.isNotBlank() }
     val combinedAddress = addressParts.joinToString("\n")
@@ -310,6 +317,38 @@ private fun ProfileDetailContent(
                 }
                 Spacer(modifier = Modifier.height(10.dp))
                 RelationshipChip(tag = person.relationshipTag)
+
+                if (hasRelationshipDetails) {
+                    Spacer(modifier = Modifier.height(14.dp))
+                    HorizontalDivider()
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        if (person.relationChain.isNotBlank()) {
+                            DetailRow(
+                                icon = Icons.Default.AccountTree,
+                                label = "Relation Chain",
+                                value = person.relationChain
+                            )
+                        }
+                        if (person.connectionContext.isNotBlank()) {
+                            DetailRow(
+                                icon = Icons.Default.ConnectWithoutContact,
+                                label = "Where / How We Know Each Other",
+                                value = person.connectionContext
+                            )
+                        }
+                        if (familySummary.isNotBlank()) {
+                            DetailRow(
+                                icon = Icons.Default.Groups,
+                                label = "Brothers / Sisters / Family",
+                                value = familySummary
+                            )
+                        }
+                    }
+                }
             }
         }
 
@@ -485,22 +524,13 @@ private fun ProfileDetailContent(
             }
         }
 
-        if (person.jobOrSchool.isNotBlank() || person.familyDetails.isNotBlank()) {
-            DetailSectionCard(title = "Family & Background") {
-                if (person.jobOrSchool.isNotBlank()) {
-                    DetailRow(
-                        icon = Icons.Default.Work,
-                        label = "Job / School / College",
-                        value = person.jobOrSchool
-                    )
-                }
-                if (person.familyDetails.isNotBlank()) {
-                    DetailRow(
-                        icon = Icons.Default.Groups,
-                        label = "Family Details",
-                        value = person.familyDetails
-                    )
-                }
+        if (person.jobOrSchool.isNotBlank()) {
+            DetailSectionCard(title = "Work & Education") {
+                DetailRow(
+                    icon = Icons.Default.Work,
+                    label = "Job / School / College",
+                    value = person.jobOrSchool
+                )
             }
         }
 

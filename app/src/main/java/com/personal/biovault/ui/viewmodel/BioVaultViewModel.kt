@@ -26,6 +26,9 @@ data class PersonFormState(
     val nickname: String = "",
     val avatarPath: String? = null,
     val relationshipTag: String = "Friend",
+    val relationChain: String = "",
+    val siblingsAndFamily: String = "",
+    val connectionContext: String = "",
     val houseName: String = "",
     val fullAddress: String = "",
     val landmarks: String = "",
@@ -34,7 +37,6 @@ data class PersonFormState(
     val instagramHandle: String = "",
     val facebookLink: String = "",
     val whatsappNumber: String = "",
-    val familyDetails: String = "",
     val jobOrSchool: String = "",
     val birthday: String = "",
     val generalNotes: String = "",
@@ -43,7 +45,31 @@ data class PersonFormState(
     val isProcessingAvatar: Boolean = false,
     val isLoaded: Boolean = false,
     val isDirty: Boolean = false
-)
+) {
+    val phoneError: String?
+        get() = if (InputParsers.isValidPhoneNumber(phoneNumber)) null
+        else "Enter a valid 10-digit mobile (6-9...) or +country number"
+
+    val whatsappError: String?
+        get() = if (InputParsers.isValidPhoneNumber(whatsappNumber)) null
+        else "Enter a valid 10-digit mobile (6-9...) or +country number"
+
+    val instagramError: String?
+        get() = if (InputParsers.isValidInstagram(instagramHandle)) null
+        else "Invalid Instagram handle (1-30 chars, no '..' or edge dots) or URL"
+
+    val facebookError: String?
+        get() = if (InputParsers.isValidFacebook(facebookLink)) null
+        else "Invalid Facebook handle (5-50 chars) or URL"
+
+    val hasValidationErrors: Boolean
+        get() = fullName.isBlank() ||
+            fullNameError != null ||
+            phoneError != null ||
+            whatsappError != null ||
+            instagramError != null ||
+            facebookError != null
+}
 
 class BioVaultViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as BioVaultApp
@@ -132,6 +158,9 @@ class BioVaultViewModel(application: Application) : AndroidViewModel(application
                         nickname = existing.nickname,
                         avatarPath = existing.avatarPath,
                         relationshipTag = existing.relationshipTag,
+                        relationChain = existing.relationChain,
+                        siblingsAndFamily = existing.siblingsAndFamily.ifBlank { existing.familyDetails },
+                        connectionContext = existing.connectionContext,
                         houseName = existing.houseName,
                         fullAddress = existing.fullAddress,
                         landmarks = existing.landmarks,
@@ -140,7 +169,6 @@ class BioVaultViewModel(application: Application) : AndroidViewModel(application
                         instagramHandle = existing.instagramHandle,
                         facebookLink = existing.facebookLink,
                         whatsappNumber = existing.whatsappNumber,
-                        familyDetails = existing.familyDetails,
                         jobOrSchool = existing.jobOrSchool,
                         birthday = existing.birthday,
                         generalNotes = existing.generalNotes,
@@ -220,18 +248,26 @@ class BioVaultViewModel(application: Application) : AndroidViewModel(application
             _formState.update { it.copy(fullNameError = "Full name is required") }
             return
         }
+        if (current.hasValidationErrors) {
+            onError("Fix invalid contact or social fields before saving.")
+            return
+        }
 
         _isSaving.value = true
         viewModelScope.launch {
             try {
                 val now = System.currentTimeMillis()
                 val cleanedMaps = InputParsers.extractMapsInput(current.mapsLocation)
+                val cleanedFamily = current.siblingsAndFamily.trim()
                 val entity = PersonEntity(
                     id = current.id,
                     fullName = trimmedName,
                     nickname = current.nickname.trim(),
                     avatarPath = current.avatarPath,
                     relationshipTag = current.relationshipTag.trim().ifEmpty { "Other" },
+                    relationChain = current.relationChain.trim(),
+                    siblingsAndFamily = cleanedFamily,
+                    connectionContext = current.connectionContext.trim(),
                     houseName = current.houseName.trim(),
                     fullAddress = current.fullAddress.trim(),
                     landmarks = current.landmarks.trim(),
@@ -240,7 +276,7 @@ class BioVaultViewModel(application: Application) : AndroidViewModel(application
                     instagramHandle = current.instagramHandle.trim(),
                     facebookLink = current.facebookLink.trim(),
                     whatsappNumber = current.whatsappNumber.trim(),
-                    familyDetails = current.familyDetails.trim(),
+                    familyDetails = cleanedFamily,
                     jobOrSchool = current.jobOrSchool.trim(),
                     birthday = current.birthday.trim(),
                     generalNotes = current.generalNotes.trim(),
@@ -305,6 +341,9 @@ class BioVaultViewModel(application: Application) : AndroidViewModel(application
             a.nickname != b.nickname ||
             a.avatarPath != b.avatarPath ||
             a.relationshipTag != b.relationshipTag ||
+            a.relationChain != b.relationChain ||
+            a.siblingsAndFamily != b.siblingsAndFamily ||
+            a.connectionContext != b.connectionContext ||
             a.houseName != b.houseName ||
             a.fullAddress != b.fullAddress ||
             a.landmarks != b.landmarks ||
@@ -313,7 +352,6 @@ class BioVaultViewModel(application: Application) : AndroidViewModel(application
             a.instagramHandle != b.instagramHandle ||
             a.facebookLink != b.facebookLink ||
             a.whatsappNumber != b.whatsappNumber ||
-            a.familyDetails != b.familyDetails ||
             a.jobOrSchool != b.jobOrSchool ||
             a.birthday != b.birthday ||
             a.generalNotes != b.generalNotes
